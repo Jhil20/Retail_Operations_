@@ -179,10 +179,9 @@ During ingestion and reconciliation across all 28 store-days, the platform uncov
 
 ## 📑 Detailed Documentation Links
 
-- **[Demo Video Script & Walkthrough](file:///D:/Retail_Operations_Zygeist/docs/DEMO_VIDEO_SCRIPT.md)**: Minute-by-minute presentation guide and click-through script for recording the 5–10 minute demonstration.
-- **[ER Diagram & Relational Data Model](file:///D:/Retail_Operations_Zygeist/docs/ER_DIAGRAM.md)**: Full Mermaid entity diagram, schema specification, and duplicate detection strategy.
-- **[REST API Documentation](file:///D:/Retail_Operations_Zygeist/docs/API_DOCUMENTATION.md)**: Exhaustive endpoint documentation with request/response schemas and example JSON payloads.
-- **[Technical Summary](file:///D:/Retail_Operations_Zygeist/docs/TECHNICAL_SUMMARY.md)**: In-depth report covering architecture, forensic engineering case studies, AI design philosophy, and production roadmap.
+- **[ER Diagram & Relational Data Model](https://github.com/Jhil20/Retail_Operations_/blob/master/docs/ER_DIAGRAM.md)**: Full Mermaid entity diagram, schema specification, and duplicate detection strategy.
+- **[REST API Documentation](https://github.com/Jhil20/Retail_Operations_/blob/master/docs/API_DOCUMENTATION.md)**: Exhaustive endpoint documentation with request/response schemas and example JSON payloads.
+- **[Technical Summary](https://github.com/Jhil20/Retail_Operations_/blob/master/docs/TECHNICAL_SUMMARY.md)**: In-depth report covering architecture, forensic engineering case studies, AI design philosophy, and production roadmap.
 
 ---
 
