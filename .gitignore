@@ -1,0 +1,47 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# Database and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+data/
+!data/.gitkeep
+
+# Environment & credentials
+.env
+
+# Change files in inbox
+Requirements/data_package/inbox/*.xml
+data/inbox/*.xml
+data/outbox/*.xml
+data/uploads/
+
+# Pytest & IDE
+.pytest_cache/
+.vscode/
+.idea/

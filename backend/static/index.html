@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brightleaf Market — Retail Operations Platform</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#f0fdf4', 100: '#dcfce7', 500: '#22c55e', 600: '#16a34a', 700: '#15803d', 800: '#166534', 900: '#14532d' },
+            slate: { 850: '#172033', 900: '#0f172a', 950: '#020617' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased flex flex-col min-h-screen">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand -->
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-white shadow-inner">
+            BL
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight text-white flex items-center gap-2">
+              Brightleaf Market
+              <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-medium">Operations</span>
+            </h1>
+            <p class="text-xs text-slate-400">In-Store Hub Integration Platform</p>
+          </div>
+        </div>
+
+        <!-- Global Selectors: Store & Date -->
+        <div class="flex items-center space-x-3">
+          <div class="flex items-center bg-slate-800 rounded-lg p-1 border border-slate-700 text-xs">
+            <span class="text-slate-400 px-2 font-medium">Store:</span>
+            <select id="globalStoreSelect" class="bg-slate-900 text-white border-0 rounded px-2 py-1 font-semibold focus:ring-1 focus:ring-emerald-500">
+              <option value="BL01">BL01 Riverside</option>
+              <option value="BL02">BL02 Old Town</option>
+            </select>
+          </div>
+
+          <div class="flex items-center bg-slate-800 rounded-lg p-1 border border-slate-700 text-xs">
+            <span class="text-slate-400 px-2 font-medium">Date:</span>
+            <select id="globalDateSelect" class="bg-slate-900 text-white border-0 rounded px-2 py-1 font-semibold focus:ring-1 focus:ring-emerald-500">
+              <!-- Dynamically populated -->
+            </select>
+          </div>
+
+          <!-- Live Sync Status Indicator -->
+          <div id="liveSyncBadge" class="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-400 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Live Sync</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-slate-850 border-t border-slate-800 overflow-x-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 py-1 text-xs font-medium">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab active">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 inline mr-1"></i> Dashboard
+        </button>
+        <button onclick="switchTab('transactions')" id="tab-transactions" class="nav-tab">
+          <i data-lucide="receipt" class="w-3.5 h-3.5 inline mr-1"></i> Transactions
+        </button>
+        <button onclick="switchTab('reconciliation')" id="tab-reconciliation" class="nav-tab">
+          <i data-lucide="scale" class="w-3.5 h-3.5 inline mr-1"></i> EOD Reconciliation
+        </button>
+        <button onclick="switchTab('pricelist')" id="tab-pricelist" class="nav-tab">
+          <i data-lucide="tags" class="w-3.5 h-3.5 inline mr-1"></i> Price List & Changes
+        </button>
+        <button onclick="switchTab('accounts')" id="tab-accounts" class="nav-tab">
+          <i data-lucide="building-2" class="w-3.5 h-3.5 inline mr-1"></i> Business Accounts
+        </button>
+        <button onclick="switchTab('invoices')" id="tab-invoices" class="nav-tab">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 inline mr-1"></i> AI Invoices (5A)
+        </button>
+        <button onclick="switchTab('ai-ask')" id="tab-ai-ask" class="nav-tab">
+          <i data-lucide="message-square" class="w-3.5 h-3.5 inline mr-1"></i> Ask Your Stores (5B)
+        </button>
+        <button onclick="switchTab('loss-prevention')" id="tab-loss-prevention" class="nav-tab">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5 inline mr-1"></i> Loss Prevention (5C)
+        </button>
+        <button onclick="switchTab('simulator')" id="tab-simulator" class="nav-tab">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 inline mr-1"></i> Hub Simulator & Audit
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+
+    <!-- TAB 1: OPERATIONS DASHBOARD (Module 2) -->
+    <section id="view-dashboard" class="tab-view block space-y-6">
+      <!-- Headline KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Net Sales</span>
+          <span id="kpi-total-sales" class="kpi-value text-emerald-600">$0.00</span>
+          <span class="kpi-sub">Excl. tax & voids</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Counter Sales</span>
+          <span id="kpi-counter-sales" class="kpi-value text-slate-800">$0.00</span>
+          <span class="kpi-sub">Staffed Registers (R*)</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Self-Checkout</span>
+          <span id="kpi-self-checkout" class="kpi-value text-slate-800">$0.00</span>
+          <span class="kpi-sub">Kiosks (K*)</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Transactions</span>
+          <span id="kpi-transactions" class="kpi-value text-slate-800">0</span>
+          <span class="kpi-sub">Completed sales/refunds</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Average Basket</span>
+          <span id="kpi-avg-basket" class="kpi-value text-indigo-600">$0.00</span>
+          <span class="kpi-sub">Sales ÷ Transactions</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Gift Card Loads</span>
+          <span id="kpi-gc-loads" class="kpi-value text-amber-600">$0.00</span>
+          <span class="kpi-sub">Non-sales liability</span>
+        </div>
+      </div>
+
+      <!-- Charts & Breakdown Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Sales by Hour Chart (Span 2) -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
+              Sales by Hour (07:00 – 21:00)
+            </h3>
+            <span class="text-xs text-slate-400">Intraday revenue curve</span>
+          </div>
+          <div class="h-64">
+            <canvas id="salesByHourChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Tenders Breakdown -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="credit-card" class="w-4 h-4 text-emerald-600"></i>
+              Tenders Breakdown
+            </h3>
+            <span class="text-xs text-slate-400">By tender method</span>
+          </div>
+          <div id="tendersList" class="space-y-3">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Departments Breakdown & Security Watch List Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Department Performance -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="store" class="w-4 h-4 text-emerald-600"></i>
+              Sales by Department
+            </h3>
+            <span class="text-xs text-slate-400">Quantity & Net Revenue</span>
+          </div>
+          <div class="overflow-x-auto max-h-72 overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0 border-b">
+                <tr>
+                  <th class="py-2 px-3">Dept</th>
+                  <th class="py-2 px-3">Name</th>
+                  <th class="py-2 px-3 text-right">Units</th>
+                  <th class="py-2 px-3 text-right">Sales</th>
+                </tr>
+              </thead>
+              <tbody id="departmentTableBody" class="divide-y divide-slate-100">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Security Watch List -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i>
+              Security Watch List
+            </h3>
+            <span class="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">Voids, Refunds, Drops</span>
+          </div>
+          <div id="watchListContainer" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- TAB 2: TRANSACTIONS EXPLORER (Module 2) -->
+    <section id="view-transactions" class="tab-view hidden space-y-4">
+      <!-- Search & Filter Controls -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">Search (Item, Code, Seq)</label>
+            <input type="text" id="txFilterSearch" placeholder="e.g. Latte or 100001" class="filter-input">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">Event Type</label>
+            <select id="txFilterType" class="filter-input">
+              <option value="">All Types</option>
+              <option value="SALE">SALE</option>
+              <option value="REFUND">REFUND</option>
+              <option value="NO_SALE">NO_SALE</option>
+              <option value="CASH_DROP">CASH_DROP</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">Tender</label>
+            <select id="txFilterTender" class="filter-input">
+              <option value="">All Tenders</option>
+              <option value="CASH">CASH</option>
+              <option value="CARD">CARD</option>
+              <option value="MOBILE">MOBILE</option>
+              <option value="GIFT">GIFT</option>
+              <option value="ACCOUNT">ACCOUNT</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">Status</label>
+            <select id="txFilterStatus" class="filter-input">
+              <option value="">All Statuses</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="CANCELLED">CANCELLED</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center space-x-2 cursor-pointer pb-2">
+              <input type="checkbox" id="txFilterFlagged" class="rounded text-emerald-600 focus:ring-emerald-500">
+              <span class="font-medium text-slate-700">Flagged records only</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transactions Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase border-b">
+              <tr>
+                <th class="py-3 px-4">Seq</th>
+                <th class="py-3 px-4">Time</th>
+                <th class="py-3 px-4">Type</th>
+                <th class="py-3 px-4">Device</th>
+                <th class="py-3 px-4">Staff</th>
+                <th class="py-3 px-4 text-center">Items</th>
+                <th class="py-3 px-4 text-right">Net</th>
+                <th class="py-3 px-4 text-right">Total</th>
+                <th class="py-3 px-4 text-center">Flags</th>
+                <th class="py-3 px-4 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="transactionsTableBody" class="divide-y divide-slate-100">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+        <div id="txPagination" class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+          <span id="txPaginationInfo">Showing 0 of 0</span>
+          <div class="space-x-2">
+            <button id="txPrevBtn" onclick="prevTxPage()" class="px-2.5 py-1 bg-white border rounded hover:bg-slate-100">Previous</button>
+            <button id="txNextBtn" onclick="nextTxPage()" class="px-2.5 py-1 bg-white border rounded hover:bg-slate-100">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- TAB 3: END-OF-DAY RECONCILIATION (Module 3) -->
+    <section id="view-reconciliation" class="tab-view hidden space-y-6">
+      <div class="flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">End-of-Day Reconciliation Dashboard</h2>
+          <p class="text-xs text-slate-500">Recomputing verified transaction totals vs. Hub EOD summaries across all business days.</p>
+        </div>
+        <button onclick="triggerReconciliationRun()" class="btn-primary text-xs flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Recompute All
+        </button>
+      </div>
+
+      <!-- Reconciliation Days Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase border-b">
+              <tr>
+                <th class="py-3 px-4">Store</th>
+                <th class="py-3 px-4">Business Date</th>
+                <th class="py-3 px-4 text-center">Status</th>
+                <th class="py-3 px-4 text-right">Computed Sales</th>
+                <th class="py-3 px-4 text-right">Reported Sales</th>
+                <th class="py-3 px-4 text-right">Diff</th>
+                <th class="py-3 px-4 text-right">Computed Grand</th>
+                <th class="py-3 px-4 text-right">Reported Grand</th>
+                <th class="py-3 px-4 text-center">Self-Consistent</th>
+                <th class="py-3 px-4">Explanation / Anomaly Root Cause</th>
+                <th class="py-3 px-4 text-center">Deep Dive</th>
+              </tr>
+            </thead>
+            <tbody id="reconciliationTableBody" class="divide-y divide-slate-100">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- TAB 4: PRICE LIST & CHANGES (Module 4) -->
+    <section id="view-pricelist" class="tab-view hidden space-y-6">
+      <!-- Toolbar -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center space-x-3 text-xs">
+          <input type="text" id="plSearchInput" placeholder="Search item or code..." class="filter-input w-48" oninput="loadPriceList()">
+          <select id="plDeptSelect" class="filter-input w-48" onchange="loadPriceList()">
+            <option value="">All Departments</option>
+          </select>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="openBulkUpdateModal()" class="btn-primary text-xs flex items-center gap-1">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Bulk Price Update
+          </button>
+          <button onclick="openAddItemModal()" class="btn-secondary text-xs flex items-center gap-1">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> New Item
+          </button>
+        </div>
+      </div>
+
+      <!-- Catalog Table & Change History Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Catalog Table (Span 2) -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden lg:col-span-2">
+          <div class="p-3 bg-slate-50 border-b font-bold text-xs text-slate-700">Central Price List Catalog</div>
+          <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">Code / Var</th>
+                  <th class="py-2.5 px-3">Description</th>
+                  <th class="py-2.5 px-3">Dept</th>
+                  <th class="py-2.5 px-3">Tax</th>
+                  <th class="py-2.5 px-3 text-right">Retail Price</th>
+                  <th class="py-2.5 px-3 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="priceListTableBody" class="divide-y divide-slate-100">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Change Files History -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3 bg-slate-50 border-b font-bold text-xs text-slate-700 flex items-center justify-between">
+            <span>Change Files to Hub (inbox/)</span>
+            <button onclick="loadChangeHistory()" class="text-slate-400 hover:text-slate-600"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div id="changeHistoryList" class="p-3 space-y-3 max-h-[500px] overflow-y-auto">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- TAB 5: BUSINESS ACCOUNTS (Module 4) -->
+    <section id="view-accounts" class="tab-view hidden space-y-6">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Local Business Accounts</h2>
+          <p class="text-xs text-slate-500">Monthly billing, credit limits, terms, and itemized account statements.</p>
+        </div>
+        <div class="text-xs bg-amber-50 text-amber-800 border border-amber-200 rounded px-2.5 py-1">
+          <i data-lucide="info" class="w-3.5 h-3.5 inline mr-1"></i> Account maintenance is performed at in-store terminals (Hub Rule E410).
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="accountsCardsContainer">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+
+    <!-- TAB 6: AI INVOICE CAPTURE (Module 5A) -->
+    <section id="view-invoices" class="tab-view hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+              Supplier Invoice Capture & Gross Margin Optimizer
+            </h2>
+            <p class="text-xs text-slate-500">Automates invoice entry, validates math deterministically, matches catalog items, and calculates margins.</p>
+          </div>
+          <div class="flex items-center space-x-2 text-xs">
+            <span class="font-medium text-slate-600">Target Margin:</span>
+            <input type="number" id="targetMarginInput" value="40" min="5" max="80" class="w-16 px-2 py-1 border rounded text-right font-bold">
+            <span class="font-bold text-slate-500">%</span>
+          </div>
+        </div>
+
+        <!-- Interactive Drag & Drop / File Upload Card -->
+        <div id="invoiceUploadCard"
+             ondragover="handleInvoiceDragOver(event)"
+             ondragleave="handleInvoiceDragLeave(event)"
+             ondrop="handleInvoiceDrop(event)"
+             class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-5 bg-slate-50/70 hover:bg-emerald-50/30 transition">
+          <input type="file" id="invoiceFileInput" accept=".pdf,.jpg,.jpeg,.png,image/*" class="hidden" onchange="handleInvoiceFileSelected(event)">
+
+          <!-- State A: Empty / Ready for Upload -->
+          <div id="uploadPromptState" onclick="document.getElementById('invoiceFileInput').click()" class="text-center py-6 cursor-pointer space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-xs">
+              <i data-lucide="cloud-upload" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-800">
+                Click to browse or drag & drop invoice document here
+              </p>
+              <p class="text-xs text-slate-500 mt-1">
+                Upload any vendor delivery invoice (PDF, JPG, PNG up to 15 MB). Detects handwriting, checks totals, and matches items.
+              </p>
+            </div>
+            <button type="button" class="btn-primary text-xs px-4 py-2 inline-flex items-center gap-1.5 shadow-sm pointer-events-none">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Select Delivery Invoice
+            </button>
+          </div>
+
+          <!-- State B: File Selected / Uploaded Confirmation Card -->
+          <div id="uploadReadyState" class="hidden space-y-4">
+            <div class="flex items-center justify-between border-b pb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider">File Selected & Ready to Scan</span>
+              </div>
+              <button type="button" onclick="clearSelectedInvoiceFile(event)" class="text-xs text-slate-400 hover:text-rose-600 font-bold flex items-center gap-1 transition">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i> Remove
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 bg-white p-4 rounded-xl border border-emerald-200 shadow-sm">
+              <!-- Thumbnail Preview Box -->
+              <div id="previewThumbnailBox" class="w-20 h-24 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+                <img id="previewImageTag" class="hidden w-full h-full object-cover" alt="Invoice thumbnail">
+                <div id="previewPdfIcon" class="hidden flex flex-col items-center justify-center text-rose-600">
+                  <i data-lucide="file-text" class="w-8 h-8"></i>
+                  <span class="text-[10px] font-bold mt-1 tracking-wider">PDF</span>
+                </div>
+              </div>
+
+              <!-- File Information Details -->
+              <div class="flex-1 space-y-1 text-left w-full sm:w-auto">
+                <div class="flex items-center gap-2">
+                  <span id="previewNameLabel" class="text-sm font-bold text-slate-800 break-all"></span>
+                  <span id="previewBadge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800"></span>
+                </div>
+                <p id="previewSizeLabel" class="text-xs text-slate-500 font-mono"></p>
+                <p class="text-xs text-emerald-700 font-medium flex items-center gap-1.5 pt-1">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                  File ready for optical scanning, math audit & margin pricing
+                </p>
+              </div>
+
+              <!-- Main Scan Action Button -->
+              <div class="shrink-0 flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <button type="button" onclick="document.getElementById('invoiceFileInput').click()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Change File
+                </button>
+                <button type="button" id="mainScanBtn" onclick="scanUploadedInvoice()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-2 shadow-md transition transform active:scale-95">
+                  <i data-lucide="scan" class="w-4 h-4"></i> Scan & Extract Invoice
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+            <i data-lucide="files" class="w-3.5 h-3.5 text-slate-500"></i>
+            Or Click Any Sample Delivery Invoice to Scan & Test:
+          </h3>
+          <!-- Sample Invoice Quick-Pick Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-6 gap-2" id="sampleInvoicesGrid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Invoice Extraction & Review Container -->
+      <div id="invoiceReviewContainer" class="hidden space-y-6">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+
+    <!-- TAB 7: ASK YOUR STORES (Module 5B) -->
+    <section id="view-ai-ask" class="tab-view hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="bot" class="w-4 h-4 text-emerald-600"></i>
+            Ask Your Stores — Natural Language Operations Assistant
+          </h2>
+          <p class="text-xs text-slate-500">Ask questions in plain English. Runs safe parameter-validated query tools (no raw model SQL).</p>
+        </div>
+
+        <!-- Preset Question Buttons -->
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button onclick="askPreset('How did bakery sales do this week compared with last week?')" class="preset-btn">
+            "How did bakery sales do this week compared with last week?"
+          </button>
+          <button onclick="askPreset('What were total sales at Riverside on October 5?')" class="preset-btn">
+            "What were total sales at Riverside on October 5?"
+          </button>
+          <button onclick="askPreset('How much was paid in cash vs card?')" class="preset-btn">
+            "How much was paid in cash vs card?"
+          </button>
+          <button onclick="askPreset('How many sales on kiosks compared to registers?')" class="preset-btn">
+            "How many sales on kiosks compared to registers?"
+          </button>
+          <button onclick="askPreset('What is the price of Butter Croissant?')" class="preset-btn">
+            "What is the price of Butter Croissant?"
+          </button>
+          <button onclick="askPreset('Which staff member had the most voids in October?')" class="preset-btn">
+            "Which staff member had the most voids in October?"
+          </button>
+          <button onclick="askPreset('What are the top 5 highest grossing products?')" class="preset-btn">
+            "What are the top 5 highest grossing products?"
+          </button>
+          <button onclick="askPreset('Did any shift drawers close short on cash?')" class="preset-btn">
+            "Did any shift drawers close short on cash?"
+          </button>
+          <button onclick="askPreset('What was the weather like last Sunday?')" class="preset-btn text-slate-400">
+            "What was the weather like last Sunday?" (Out-of-scope test)
+          </button>
+        </div>
+
+        <!-- Query Form -->
+        <form onsubmit="submitAiQuestion(event)" class="flex gap-2">
+          <input type="text" id="aiQuestionInput" placeholder="Type your question about sales, staff voids, products, or cash..." class="filter-input flex-1 py-2 text-sm">
+          <button type="submit" class="btn-primary text-sm px-5 py-2 flex items-center gap-1.5">
+            <i data-lucide="send" class="w-4 h-4"></i> Ask
+          </button>
+        </form>
+      </div>
+
+      <!-- Q&A Answer Card -->
+      <div id="aiAnswerContainer" class="hidden space-y-4">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+
+    <!-- TAB 8: DAILY LOSS PREVENTION (Module 5C) -->
+    <section id="view-loss-prevention" class="tab-view hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-amber-500"></i>
+            Daily Loss Prevention Executive Briefing
+          </h2>
+          <p class="text-xs text-slate-500">Identifies void clusters, drawer openings, orphan refunds, and cash shortages with links to transactions.</p>
+        </div>
+        <button onclick="loadLossPrevention()" class="btn-secondary text-xs flex items-center gap-1">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Briefing
+        </button>
+      </div>
+
+      <div id="lossPreventionContainer" class="space-y-4">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+
+    <!-- TAB 9: HUB SIMULATOR & AUDIT (Module 6 & Module 1) -->
+    <section id="view-simulator" class="tab-view hidden space-y-6">
+      <!-- Simulator Controls -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="cpu" class="w-4 h-4 text-emerald-600"></i>
+              In-Store Hub Simulator Controls
+            </h2>
+            <p class="text-xs text-slate-500">Test live idempotency (re-emit file) and error handling (emit damaged file to trigger quarantine).</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <!-- Button 1: Re-emit file -->
+          <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
+            <h3 class="font-bold text-slate-800">Test Idempotency</h3>
+            <p class="text-slate-500">Re-emits a previously sent transaction batch. System must detect and skip duplicates without creating duplicate rows.</p>
+            <button onclick="triggerReEmit()" class="btn-primary w-full text-xs py-2 flex items-center justify-center gap-1">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Re-emit Batch File
+            </button>
+          </div>
+
+          <!-- Button 2: Emit damaged file -->
+          <div class="p-4 rounded-lg border border-red-200 bg-red-50/50 space-y-2">
+            <h3 class="font-bold text-red-900">Test Quarantine</h3>
+            <p class="text-red-700">Emits a corrupt, truncated XML batch. Platform must quarantine it cleanly and continue processing other files.</p>
+            <button onclick="triggerEmitDamaged()" class="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-lg w-full text-xs flex items-center justify-center gap-1">
+              <i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i> Emit Damaged File
+            </button>
+          </div>
+
+          <!-- Button 3: Manual scan -->
+          <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
+            <h3 class="font-bold text-slate-800">Trigger Outbox Ingestion</h3>
+            <p class="text-slate-500">Forces immediate outbox scan and ingestion of any pending files in the outbox folder.</p>
+            <button onclick="triggerOutboxScan()" class="btn-secondary w-full text-xs py-2 flex items-center justify-center gap-1">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i> Scan Outbox Now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quarantined Files Section -->
+      <div class="bg-white rounded-xl border border-red-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-red-50 border-b border-red-200 flex items-center justify-between">
+          <span class="font-bold text-xs text-red-900 flex items-center gap-1.5">
+            <i data-lucide="archive" class="w-4 h-4 text-red-600"></i> Quarantined Files
+          </span>
+          <span id="quarantineCountBadge" class="px-2 py-0.5 rounded-full bg-red-200 text-red-900 font-bold text-xs">0</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase border-b">
+              <tr>
+                <th class="py-2.5 px-3">File Name</th>
+                <th class="py-2.5 px-3">Quarantined At</th>
+                <th class="py-2.5 px-3">Reason</th>
+                <th class="py-2.5 px-3">Preview</th>
+              </tr>
+            </thead>
+            <tbody id="quarantineTableBody" class="divide-y divide-slate-100">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Ingestion Audit Logs Section -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b font-bold text-xs text-slate-700 flex items-center justify-between">
+          <span>Ingestion Audit Log (Module 1)</span>
+          <span class="text-slate-400 font-normal">Records accepted, duplicates skipped, rows flagged</span>
+        </div>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0 border-b">
+              <tr>
+                <th class="py-2.5 px-3">File Name</th>
+                <th class="py-2.5 px-3">Format</th>
+                <th class="py-2.5 px-3">Type</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Accepted</th>
+                <th class="py-2.5 px-3 text-right">Duplicates</th>
+                <th class="py-2.5 px-3 text-right">Flagged</th>
+                <th class="py-2.5 px-3">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogsTableBody" class="divide-y divide-slate-100">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODALS -->
+
+  <!-- Transaction Detail Modal -->
+  <div id="txModal" class="modal-backdrop hidden">
+    <div class="modal-card max-w-3xl">
+      <div class="flex items-center justify-between p-4 border-b">
+        <h3 id="txModalTitle" class="text-sm font-bold text-slate-800">Transaction Details</h3>
+        <button onclick="closeTxModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="txModalBody" class="p-4 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Reconciliation Deep Dive Modal -->
+  <div id="recModal" class="modal-backdrop hidden">
+    <div class="modal-card max-w-4xl">
+      <div class="flex items-center justify-between p-4 border-b">
+        <h3 id="recModalTitle" class="text-sm font-bold text-slate-800">Reconciliation Breakdown</h3>
+        <button onclick="closeRecModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="recModalBody" class="p-4 space-y-5 max-h-[75vh] overflow-y-auto text-xs">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Update Modal -->
+  <div id="bulkModal" class="modal-backdrop hidden">
+    <div class="modal-card max-w-3xl">
+      <div class="flex items-center justify-between p-4 border-b">
+        <h3 class="text-sm font-bold text-slate-800">Bulk Price Update Wizard</h3>
+        <button onclick="closeBulkModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-medium mb-1">Target Department</label>
+            <select id="bulkDeptSelect" class="filter-input" onchange="runBulkPreview()">
+              <option value="20">20 - Snacks & Candy</option>
+              <option value="10">10 - Coffee & Espresso</option>
+              <option value="11">11 - Tea & Cold Drinks</option>
+              <option value="12">12 - Bakery</option>
+              <option value="13">13 - Sandwiches & Prepared</option>
+              <option value="21">21 - Grocery</option>
+              <option value="22">22 - Dairy & Eggs</option>
+              <option value="30">30 - Beer & Wine</option>
+              <option value="40">40 - Household</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">Percentage Change (%)</label>
+            <input type="number" id="bulkPercentInput" value="5" step="0.5" class="filter-input" oninput="runBulkPreview()">
+          </div>
+          <div>
+            <label class="block font-medium mb-1">Rounding Rule</label>
+            <select id="bulkRoundingSelect" class="filter-input" onchange="runBulkPreview()">
+              <option value="end_in_9">End in 9 (.x9, e.g. $4.49)</option>
+              <option value="nearest_99">End in .99 (e.g. $4.99)</option>
+              <option value="none">Standard rounding</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="border rounded-lg overflow-hidden">
+          <div class="p-2.5 bg-slate-50 border-b font-bold text-slate-700 flex justify-between">
+            <span>Price Preview (Old vs. New)</span>
+            <span id="bulkPreviewCount" class="font-normal text-slate-500">0 items</span>
+          </div>
+          <div class="max-h-60 overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 sticky top-0 border-b">
+                <tr>
+                  <th class="py-2 px-3">Description</th>
+                  <th class="py-2 px-3 text-right">Old Price</th>
+                  <th class="py-2 px-3 text-right">New Price</th>
+                  <th class="py-2 px-3 text-right">Diff</th>
+                  <th class="py-2 px-3 text-right">% Change</th>
+                </tr>
+              </thead>
+              <tbody id="bulkPreviewTableBody" class="divide-y divide-slate-100">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex justify-end space-x-2 pt-2 border-t">
+          <button onclick="closeBulkModal()" class="btn-secondary text-xs">Cancel</button>
+          <button onclick="submitBulkChangeFile()" class="btn-primary text-xs flex items-center gap-1">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Submit Change File to Hub
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Statement Modal -->
+  <div id="statementModal" class="modal-backdrop hidden">
+    <div class="modal-card max-w-2xl">
+      <div class="flex items-center justify-between p-4 border-b">
+        <h3 id="statementModalTitle" class="text-sm font-bold text-slate-800">Monthly Statement</h3>
+        <button onclick="closeStatementModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="statementModalBody" class="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Single Item Edit Modal -->
+  <div id="singleEditModal" class="modal-backdrop hidden">
+    <div class="modal-card max-w-md">
+      <div class="flex items-center justify-between p-4 border-b">
+        <h3 class="text-sm font-bold text-slate-800">Edit Item Price</h3>
+        <button onclick="closeSingleEditModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="submitSingleItemChange(event)" class="p-5 space-y-3 text-xs">
+        <input type="hidden" id="editItemCode">
+        <input type="hidden" id="editItemVariant">
+        <div>
+          <label class="block font-medium mb-1">Description</label>
+          <input type="text" id="editItemDesc" class="filter-input bg-slate-50" readonly>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium mb-1">Current Price</label>
+            <input type="text" id="editItemOldPrice" class="filter-input bg-slate-50" readonly>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">New Price ($)</label>
+            <input type="number" id="editItemNewPrice" step="0.01" min="0.01" max="999.99" class="filter-input font-bold" required>
+          </div>
+        </div>
+        <div class="flex justify-end space-x-2 pt-3 border-t">
+          <button type="button" onclick="closeSingleEditModal()" class="btn-secondary text-xs">Cancel</button>
+          <button type="submit" class="btn-primary text-xs">Send Price Change</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
